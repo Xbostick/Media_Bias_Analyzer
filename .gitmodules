@@ -1,0 +1,3 @@
+[submodule "media-political-bias"]
+	path = media-political-bias
+	url = https://github.com/rijulpaul/media-political-bias.git
