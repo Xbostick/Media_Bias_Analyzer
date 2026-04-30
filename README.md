@@ -13,8 +13,7 @@ Web application for exploring and analyzing political bias signals in news artic
 
 ## Models used for predictions
 The prediction pipeline uses model artifacts from the `media-political-bias` project:
-- Local folder: `media-political-bias/`
-- Upstream repository: `https://github.com/rijulpaul/media-political-bias`
+- Repository: `https://github.com/rijulpaul/media-political-bias`
 
 ## Run locally (Windows / PowerShell)
 Activate the virtual environment:
