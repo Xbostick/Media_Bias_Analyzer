@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Bias Analyzer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4"></script>
+</head>
+<body>
+  <div class="page">
+    <div class="sidebar">
+      <aside class="panel">
+        <h1>Media Bias Analyzer</h1>
+        <p class="subtitle">xBostick`s production</p>
+
+        <div class="status" id="modelStatus">Model status: {{ model_status }}</div>
+
+        <section class="block">
+          <h2>Data Source</h2>
+          <label for="datasetSelect">Bundled dataset</label>
+          <div class="inline">
+            <select id="datasetSelect"></select>
+            <button id="refreshDatasetsBtn" type="button">Refresh</button>
+          </div>
+          <button id="selectDatasetBtn" type="button" class="full">Use bundled dataset</button>
+
+          <div class="divider"></div>
+
+          <label for="uploadFile">Upload new dataset</label>
+          <input id="uploadFile" type="file" accept=".csv,.parquet,.json" />
+          <button id="uploadDatasetBtn" type="button" class="full">Upload and use file</button>
+        </section>
+
+        <section class="block">
+          <h2>Pipeline</h2>
+          <label class="checkbox">
+            <input id="extractFromUrls" type="checkbox" />
+            Extract article text from URL (`full_text`)
+          </label>
+          <button id="analyzeBtn" type="button" class="full accent">Run analysis</button>
+          <div id="progressContainer" class="progress hidden" aria-live="polite">
+            <div class="progress-text" id="progressText">Preparing analysis...</div>
+            <div class="progress-meta" id="progressMeta">Elapsed: 0s · ETA: --:--:--</div>
+            <div class="progress-track">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2>Filters</h2>
+          <label for="startDate">indexed_date from</label>
+          <input id="startDate" type="date" />
+
+          <label for="endDate">indexed_date to</label>
+          <input id="endDate" type="date" />
+
+          <button id="applyFiltersBtn" type="button" class="full">Apply filters</button>
+
+          <div id="mediaControls" class="media-controls hidden">
+            <div class="media-controls-title">media_name visibility and color</div>
+            <div id="mediaControlsList"></div>
+          </div>
+        </section>
+      </aside>
+
+      <aside id="drawer" class="drawer hidden" aria-label="Histogram bin drilldown" aria-hidden="true">
+        <div class="drawer-header">
+          <div class="drawer-title" id="drawerTitle">Bin details</div>
+          <button id="drawerCloseBtn" type="button" class="drawer-close" aria-label="Close">×</button>
+        </div>
+        <div class="drawer-subtitle" id="drawerSubtitle"></div>
+
+        <div class="drawer-toolbar">
+          <input id="drawerSearch" type="text" placeholder="Search title / media / url..." />
+          <div class="drawer-meta" id="drawerMeta"></div>
+        </div>
+
+        <div class="drawer-list" id="drawerList"></div>
+
+        <div class="drawer-text">
+          <div class="drawer-text-header">
+            <div class="drawer-text-title">Original text</div>
+            <div class="drawer-text-actions">
+              <button id="drawerTextToggleBtn" type="button" class="drawer-action">Collapse</button>
+              <button id="drawerCopyBtn" type="button" class="drawer-action">Copy</button>
+            </div>
+          </div>
+          <pre id="drawerText" class="drawer-text-body"></pre>
+        </div>
+      </aside>
+    </div>
+
+    <main class="content">
+      <section class="cards" id="summaryCards"></section>
+
+      <section class="charts">
+        <article class="chart-card">
+          <h3>Bias Distribution</h3>
+          <div class="chart-wrap">
+            <canvas id="histogramChart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card">
+          <h3>Bias Distribution by Media (boxplots)</h3>
+          <div class="chart-wrap">
+            <canvas id="mediaChart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card">
+          <h3>Bias Trend by indexed_date</h3>
+          <div class="chart-wrap">
+            <canvas id="timelineChart"></canvas>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
