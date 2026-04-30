@@ -11,7 +11,7 @@ Web application for exploring and analyzing political bias signals in news artic
 ## Requirements (.venv)
 - Python 3.12
 
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
@@ -19,17 +19,27 @@ pip install -r requirements.txt
 The prediction pipeline uses model artifacts from the `media-political-bias` project:
 - Repository: `https://github.com/rijulpaul/media-political-bias`
 
-## Run locally (Windows / PowerShell)
+## Run locally 
+```bash
+git clone https://github.com/Xbostick/Media_Bias_Analyzer.git
+cd Media_Bias_Analyzer
+```
+
+Set up the virtual enviroment:
+```bash
+python -m venv .venv
+```
+
 Activate the virtual environment:
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+```bash
+source .venv/bin/activate
 ```
 
 Start the server:
 
-```powershell
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```bash
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Open:
