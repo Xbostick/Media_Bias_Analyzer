@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+
+pandas
+numpy
+pyarrow
+
+pydantic
+jinja2
+python-multipart
+
+joblib
+
+requests
+beautifulsoup4
+lxml
+

@@ -8,8 +8,12 @@ Web application for exploring and analyzing political bias signals in news artic
 - Filter by media and date range and inspect articles behind bins/points
 - Stream analysis progress for long-running URL text extraction
 
-## Requirements
-- Python (use the existing `.venv` in this repo)
+## Requirements (.venv)
+- Python 3.12
+
+```powershell
+pip install -r requirements.txt
+```
 
 ## Models used for predictions
 The prediction pipeline uses model artifacts from the `media-political-bias` project:
@@ -56,12 +60,8 @@ If `full_text` is missing, the app can build text from `title` and/or extract fr
 
 ## Project layout
 ```
-olya/
-  app/                 FastAPI app (API + templates + static assets)
-  datasets/            Bundled datasets used by the UI selector
-  media-political-bias/Model artifacts used for predictions (submodule)
-  uploads/             Uploaded files (runtime)
-  media-political-bias/Model artifacts and related experiments
-  scripts/             Utility scripts
+Media Bias Analyzer/
+  app/
+  datasets/
 ```
 
