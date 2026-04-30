@@ -11,6 +11,5 @@ MODEL_CANDIDATE_DIRS = [
 ]
 
 DEFAULT_SOURCE_FILES = [
-    ROOT_DIR / "news.csv",
-    ROOT_DIR / "bigBlackCock.csv",
+ 
 ]

@@ -42,7 +42,7 @@ class ModelService:
             self._model = joblib.load(model_path)
             self._label_encoder = joblib.load(label_path)
             self._active_model_dir = model_dir
-            return f"linearsvc_loaded:{model_dir}"
+            return f"linearsvc_loaded:\n{Path(*model_dir.parts[-3:])}"
         return "linearsvc_missing"
 
     @staticmethod

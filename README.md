@@ -11,13 +11,15 @@ Web application for exploring and analyzing political bias signals in news artic
 ## Requirements (.venv)
 - Python 3.12
 
-```bash
-pip install -r requirements.txt
-```
 
 ## Models used for predictions
 The prediction pipeline uses model artifacts from the `media-political-bias` project:
 - Repository: `https://github.com/rijulpaul/media-political-bias`
+
+Can be submoduled or 
+```bash
+git clone https://github.com/rijulpaul/media-political-bias
+```
 
 ## Run locally 
 ```bash
@@ -34,6 +36,11 @@ Activate the virtual environment:
 
 ```bash
 source .venv/bin/activate
+```
+
+Set requirments:
+```bash
+pip install -r requirements.txt
 ```
 
 Start the server:
@@ -73,5 +80,7 @@ If `full_text` is missing, the app can build text from `title` and/or extract fr
 Media Bias Analyzer/
   app/
   datasets/
+  models/
+  uploads/
 ```
 
