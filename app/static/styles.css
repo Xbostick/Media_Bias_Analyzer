@@ -303,7 +303,8 @@ button.accent {
 .charts {
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  /* Give the timeline chart extra vertical room so x-axis labels aren't clipped. */
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr);
   gap: 12px;
   min-height: 0;
   overflow: hidden;

@@ -188,6 +188,97 @@ function smoothMovingAverage(values, windowSize = 5) {
   });
 }
 
+function solveLinearSystem(A, b) {
+  // Gaussian elimination with partial pivoting.
+  const n = A.length;
+  const M = A.map((row, i) => row.slice().concat([b[i]]));
+  for (let col = 0; col < n; col += 1) {
+    let pivotRow = col;
+    let pivotAbs = Math.abs(M[col][col]);
+    for (let r = col + 1; r < n; r += 1) {
+      const v = Math.abs(M[r][col]);
+      if (v > pivotAbs) {
+        pivotAbs = v;
+        pivotRow = r;
+      }
+    }
+    if (!pivotAbs || !Number.isFinite(pivotAbs)) {
+      return null;
+    }
+    if (pivotRow !== col) {
+      const tmp = M[col];
+      M[col] = M[pivotRow];
+      M[pivotRow] = tmp;
+    }
+    const pivot = M[col][col];
+    for (let c = col; c <= n; c += 1) {
+      M[col][c] /= pivot;
+    }
+    for (let r = 0; r < n; r += 1) {
+      if (r === col) continue;
+      const factor = M[r][col];
+      if (!factor) continue;
+      for (let c = col; c <= n; c += 1) {
+        M[r][c] -= factor * M[col][c];
+      }
+    }
+  }
+  return M.map((row) => row[n]);
+}
+
+function polynomialTrend(values, degree = 3) {
+  const n = values.length;
+  const points = [];
+  for (let i = 0; i < n; i += 1) {
+    const y = values[i];
+    if (typeof y === "number" && Number.isFinite(y)) {
+      // Scale x to [-1, 1] to keep the fit numerically stable.
+      const x = n <= 1 ? 0 : (2 * i) / (n - 1) - 1;
+      points.push({ x, y });
+    }
+  }
+  const d = Math.max(1, Math.floor(degree));
+  const k = d + 1;
+  if (points.length < k) {
+    return values.slice();
+  }
+
+  // Normal equations: (X^T X) a = X^T y
+  const XtX = Array.from({ length: k }, () => Array.from({ length: k }, () => 0));
+  const Xty = Array.from({ length: k }, () => 0);
+
+  for (const p of points) {
+    const xpows = [1];
+    for (let j = 1; j < k; j += 1) {
+      xpows[j] = xpows[j - 1] * p.x;
+    }
+    for (let r = 0; r < k; r += 1) {
+      Xty[r] += xpows[r] * p.y;
+      for (let c = 0; c < k; c += 1) {
+        XtX[r][c] += xpows[r] * xpows[c];
+      }
+    }
+  }
+
+  const a = solveLinearSystem(XtX, Xty);
+  if (!a) {
+    return values.slice();
+  }
+
+  const out = new Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const x = n <= 1 ? 0 : (2 * i) / (n - 1) - 1;
+    let yhat = 0;
+    let xpow = 1;
+    for (let j = 0; j < k; j += 1) {
+      yhat += a[j] * xpow;
+      xpow *= x;
+    }
+    out[i] = Number.isFinite(yhat) ? Number(yhat.toFixed(3)) : null;
+  }
+  return out;
+}
+
 function renderDrawerList(items) {
   const safeItems = Array.isArray(items) ? items : [];
   el.drawerMeta.textContent = `${safeItems.length} shown`;
@@ -461,13 +552,22 @@ function completeProgress(doneText) {
   }, 800);
 }
 
-function updateProgressFromIterations(current, total) {
+function updateProgressFromIterations(current, total, serverElapsedSec = null, serverEtaSec = null) {
+  // When the backend provides elapsed/eta, prefer them. With parallel downloads, client-side
+  // timing can drift due to buffering and out-of-order completions.
+  if (serverElapsedSec != null && Number.isFinite(serverElapsedSec)) {
+    // Back-calculate a stable "start" timestamp so the rest of the UI can keep ticking.
+    state.extractionStartMs = Date.now() - serverElapsedSec * 1000;
+  }
+
   const elapsedSec = state.extractionStartMs ? (Date.now() - state.extractionStartMs) / 1000 : 0;
   const percent = total > 0 ? (current / total) * 100 : 0;
   setProgress(percent);
 
   let etaSec = null;
-  if (current > 0 && elapsedSec > 0 && total > 0) {
+  if (serverEtaSec != null && Number.isFinite(serverEtaSec)) {
+    etaSec = serverEtaSec;
+  } else if (current > 0 && elapsedSec > 0 && total > 0) {
     const rate = current / elapsedSec;
     etaSec = (total - current) / rate;
   }
@@ -932,7 +1032,7 @@ function renderCharts(chartsData, filters) {
     },
     ...visibleTimelineSeries.map((s) => {
       const color = state.mediaSeriesOptions[s.label]?.color || hashToColor(s.label, palette.primary);
-      const trend = smoothMovingAverage(s.values || [], 7);
+      const trend = polynomialTrend(s.values || [], 3);
       return {
         label: `${s.label} trend`,
         data: trend,
@@ -1105,7 +1205,7 @@ async function runAnalysis() {
           const evt = tryParseSseEvent(part);
           if (!evt) continue;
           if (evt.type === "progress") {
-            updateProgressFromIterations(evt.current, evt.total);
+            updateProgressFromIterations(evt.current, evt.total, evt.elapsed_s, evt.eta_s);
           }
           if (evt.type === "done") {
             data = evt.data;

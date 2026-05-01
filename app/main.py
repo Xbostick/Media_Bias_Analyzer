@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 import json
 import time
+import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -11,7 +13,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import numpy as np
 
-from app.config import ROOT_DIR
+from app.config import (
+    ROOT_DIR,
+    URL_EXTRACT_WORKERS_MAX,
+    URL_EXTRACT_WORKERS_MIN,
+    URL_EXTRACT_WORKERS_PER_CPU,
+)
 from app.schemas import (
     AnalyzeRequest,
     ArticleTextRequest,
@@ -154,26 +161,49 @@ async def analyze_stream(payload: AnalyzeRequest) -> StreamingResponse:
         if payload.extract_from_urls and "url" in prepared.columns:
             urls = prepared["url"].astype(str).tolist()
             total = len(urls)
-            full_texts: list[str | None] = []
-            for current, url in enumerate(urls, start=1):
-                full_texts.append(analysis_service.text_service.extract_text(url))
 
-                now = time.time()
-                if now - last_progress_emit >= 0.2 or current == total:
-                    last_progress_emit = now
-                    elapsed = now - start
-                    rate = current / elapsed if elapsed > 0 else 0.0
-                    remaining = (total - current) / rate if rate > 0 else None
-                    yield event(
-                        {
-                            "type": "progress",
-                            "phase": "url_extract",
-                            "current": current,
-                            "total": total,
-                            "elapsed_s": round(elapsed, 3),
-                            "eta_s": round(remaining, 3) if remaining is not None else None,
-                        }
-                    )
+            # Bound concurrency to avoid overwhelming the network / target sites.
+            default_workers = max(
+                int(URL_EXTRACT_WORKERS_MIN),
+                int((os.cpu_count() or 4) * int(URL_EXTRACT_WORKERS_PER_CPU)),
+            )
+            max_workers = int(os.getenv("URL_EXTRACT_WORKERS", str(default_workers)))
+            max_workers = max(1, min(max_workers, int(URL_EXTRACT_WORKERS_MAX), total))
+
+            full_texts: list[str | None] = [None] * total
+            extracted = 0
+
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                future_to_index = {
+                    executor.submit(analysis_service.text_service.extract_text, url): idx
+                    for idx, url in enumerate(urls)
+                }
+
+                for fut in as_completed(future_to_index):
+                    idx = future_to_index[fut]
+                    try:
+                        full_texts[idx] = fut.result()
+                    except Exception:
+                        full_texts[idx] = None
+
+                    extracted += 1
+                    now = time.time()
+                    if now - last_progress_emit >= 0.2 or extracted == total:
+                        last_progress_emit = now
+                        elapsed = now - start
+                        rate = extracted / elapsed if elapsed > 0 else 0.0
+                        remaining = (total - extracted) / rate if rate > 0 else None
+                        yield event(
+                            {
+                                "type": "progress",
+                                "phase": "url_extract",
+                                "current": extracted,
+                                "total": total,
+                                "elapsed_s": round(elapsed, 3),
+                                "eta_s": round(remaining, 3) if remaining is not None else None,
+                                "workers": max_workers,
+                            }
+                        )
 
             prepared["full_text"] = full_texts
         elif "full_text" not in prepared.columns:

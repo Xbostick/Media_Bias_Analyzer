@@ -53,11 +53,11 @@ class ModelService:
 
     @staticmethod
     def _score_from_probabilities(probabilities: dict[str, float]) -> float:
-        left = probabilities.get("Left", 0.0)
+        right = probabilities.get("Left", 0.0)
         center = probabilities.get("Center", 0.0)
-        right = probabilities.get("Right", 0.0)
-        left_lean = probabilities.get("Lean Left", 0.0)
-        right_lean = probabilities.get("Lean Right", 0.0)
+        left = probabilities.get("Right", 0.0)
+        right_lean = probabilities.get("Lean Left", 0.0)
+        left_lean = probabilities.get("Lean Right", 0.0)
         denominator = left + right + left_lean + right_lean
         if denominator <= 0:
             return 0.0

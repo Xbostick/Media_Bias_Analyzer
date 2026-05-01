@@ -101,6 +101,9 @@ class AnalysisService:
             filtered = filtered[filtered["media_name"].isin(media_names)]
 
         if "indexed_date" in filtered.columns:
+            # Frontend date inputs send YYYY-MM-DD (date-only). Treat start as inclusive 00:00
+            # and end as inclusive for the whole day by filtering < next-day 00:00.
+            filtered["indexed_date"] = pd.to_datetime(filtered["indexed_date"], errors="coerce", utc=True)
             if start_date:
                 start_ts = pd.to_datetime(start_date, errors="coerce", utc=True)
                 if pd.notna(start_ts):
@@ -110,7 +113,15 @@ class AnalysisService:
             if end_date:
                 end_ts = pd.to_datetime(end_date, errors="coerce", utc=True)
                 if pd.notna(end_ts):
-                    filtered = filtered[filtered["indexed_date"] <= end_ts]
+                    # If end_date is date-only (typical for <input type="date">),
+                    # compare as "strictly before next day at 00:00" to include all times on end_date.
+                    end_date_str = str(end_date).strip()
+                    is_date_only = len(end_date_str) == 10 and end_date_str[4] == "-" and end_date_str[7] == "-"
+                    if is_date_only:
+                        end_exclusive = end_ts + pd.Timedelta(days=1)
+                        filtered = filtered[filtered["indexed_date"] < end_exclusive]
+                    else:
+                        filtered = filtered[filtered["indexed_date"] <= end_ts]
                 else:
                     raise ValueError("Invalid end_date format.")
 

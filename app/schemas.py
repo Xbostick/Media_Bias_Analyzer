@@ -15,7 +15,9 @@ class VisualizeRequest(BaseModel):
     media_names: list[str] = Field(default_factory=list)
     start_date: str | None = None
     end_date: str | None = None
-    # palette/custom_color were removed from UI; kept backend compatible by omission.
+    # Optional UI theming. Frontend may omit these; backend endpoint still references them.
+    palette: dict[str, str] | None = None
+    custom_color: str | None = None
 
 
 class ArticlesInHistogramBinRequest(BaseModel):
